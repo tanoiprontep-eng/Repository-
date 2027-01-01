@@ -1,0 +1,29 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Unzip project
+        run: |
+          zip=$(ls *.zip 2>/dev/null | head -n 1)
+          if [ -n "$zip" ]; then unzip -oq "$zip"; fi
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.7'
+      - name: Build APK
+        run: |
+          dir=$(dirname "$(find . -name settings.gradle.kts | head -n 1)")
+          gradle -p "$dir" assembleDebug --no-daemon
+          cp "$dir/app/build/outputs/apk/debug/app-debug.apk" BuffaloRampage.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          path: BuffaloRampage.apk
+          archive: false
